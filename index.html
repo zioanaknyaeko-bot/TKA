@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ujian TKA SD Kelas 6</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#667eea,#764ba2);
+    margin:0;
+}
+.container{
+    max-width:720px;
+    margin:40px auto;
+    background:#fff;
+    padding:25px;
+    border-radius:16px;
+    box-shadow:0 15px 35px rgba(0,0,0,.25);
+}
+h1{text-align:center;color:#4b2ea1}
+.login{text-align:center}
+.login input,.login select{
+    width:85%;
+    padding:12px;
+    margin:10px 0;
+    font-size:16px;
+    border-radius:8px;
+    border:1px solid #ccc;
+}
+.btn{
+    width:100%;
+    padding:14px;
+    background:#4b2ea1;
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    font-size:16px;
+    cursor:pointer;
+}
+.btn:hover{background:#341f77}
+.timer{text-align:center;color:red;font-weight:bold;margin-bottom:10px}
+.question{font-size:18px;margin-bottom:10px}
+.options label{
+    display:block;
+    background:#f2f2f2;
+    padding:10px;
+    border-radius:8px;
+    margin-bottom:10px;
+    cursor:pointer;
+}
+.options label:hover{background:#e8ddff}
+.result{text-align:center;font-size:22px;font-weight:bold}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<!-- LOGIN -->
+<div id="login" class="login">
+    <h1>Ujian TKA SD Kelas 6</h1>
+    <input id="schoolName" placeholder="Nama Sekolah">
+    <input id="className" placeholder="Kelas (contoh: 6A)">
+    <input id="studentName" placeholder="Nama Siswa">
+    <select id="category">
+        <option value="">-- Pilih Kategori --</option>
+        <option value="mtk">Matematika</option>
+        <option value="ipa">IPA</option>
+        <option value="ips">IPS</option>
+    </select>
+    <button class="btn" onclick="startExam()">Mulai Ujian</button>
+</div>
+
+<!-- UJIAN -->
+<div id="exam" style="display:none">
+    <div class="timer">Sisa Waktu: <span id="time">60</span> detik</div>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+    <button class="btn" onclick="nextQuestion()">Selanjutnya</button>
+</div>
+
+<!-- HASIL -->
+<div id="result" class="result" style="display:none"></div>
+
+</div>
+
+<script>
+// ===== BANK SOAL =====
+const bankSoal={
+mtk:[
+{q:"48 ÷ 6 = ...",a:["6","7","8","9"],correct:2},
+{q:"25 × 4 = ...",a:["80","90","100","110"],correct:2},
+{q:"72 ÷ 8 = ...",a:["7","8","9","10"],correct:2}
+],
+ipa:[
+{q:"Alat pernapasan manusia adalah ...",a:["Jantung","Paru-paru","Hati","Ginjal"],correct:1},
+{q:"Planet terbesar adalah ...",a:["Mars","Bumi","Jupiter","Venus"],correct:2},
+{q:"Air menguap berubah menjadi ...",a:["Padat","Gas","Cair","Es"],correct:1}
+],
+ips:[
+{q:"Ibu kota Kalimantan Timur adalah ...",a:["Balikpapan","Samarinda","Bontang","Penajam"],correct:1},
+{q:"Pulau terbesar di Indonesia ...",a:["Jawa","Sumatra","Kalimantan","Sulawesi"],correct:2},
+{q:"Lambang negara Indonesia ...",a:["Elang","Garuda","Rajawali","Merpati"],correct:1}
+]
+};
+
+// ===== VARIABEL =====
+let questions=[],index=0,score=0,time=60,timer;
+let schoolName="",className="",studentName="",categoryName="";
+let examStarted=false;
+
+// ===== SHUFFLE =====
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}}
+
+// ===== ANTI REFRESH =====
+function lockExam(){
+    examStarted=true;
+    history.pushState(null,null,location.href);
+    window.onpopstate=()=>{history.pushState(null,null,location.href);alert("Tidak boleh kembali!");};
+    window.onbeforeunload=e=>{if(examStarted){e.preventDefault();e.returnValue="Ujian sedang berlangsung";}};
+}
+
+// ===== START =====
+function startExam(){
+    schoolName=schoolName=document.getElementById("schoolName").value.trim();
+    className=document.getElementById("className").value.trim();
+    studentName=document.getElementById("studentName").value.trim();
+    let cat=document.getElementById("category").value;
+
+    if(!schoolName||!className||!studentName||!cat){alert("Lengkapi semua data!");return;}
+
+    categoryName=cat.toUpperCase();
+    questions=[...bankSoal[cat]];
+    shuffle(questions);
+
+    document.getElementById("login").style.display="none";
+    document.getElementById("exam").style.display="block";
+    lockExam(); startTimer(); loadQuestion();
+}
+
+// ===== TIMER =====
+function startTimer(){
+    timer=setInterval(()=>{
+        time--;
+        document.getElementById("time").innerText=time;
+        if(time<=0)showResult();
+    },1000);
+}
+
+// ===== LOAD =====
+function loadQuestion(){
+    let q=questions[index];
+    document.getElementById("question").innerText=q.q;
+    let o=document.getElementById("options"); o.innerHTML="";
+    q.a.forEach((x,i)=>o.innerHTML+=`
+    <label><input type="radio" name="opt" value="${i}"> ${x}</label>`);
+}
+
+// ===== NEXT =====
+function nextQuestion(){
+    let s=document.querySelector("input[name=opt]:checked");
+    if(!s){alert("Pilih jawaban!");return;}
+    if(+s.value===questions[index].correct)score++;
+    index++; index<questions.length?loadQuestion():showResult();
+}
+
+// ===== SAVE CSV =====
+function saveCSV(){
+    let nilai=Math.round(score/questions.length*100);
+    let csv="Sekolah,Kelas,Nama,Kategori,Nilai\n";
+    csv+=`${schoolName},${className},${studentName},${categoryName},${nilai}`;
+    let blob=new Blob([csv],{type:"text/csv"});
+    let a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="hasil_ujian_tka.csv";
+    a.click();
+}
+
+// ===== RESULT =====
+function showResult(){
+    examStarted=false;
+    clearInterval(timer);
+    document.getElementById("exam").style.display="none";
+    document.getElementById("result").style.display="block";
+    let nilai=Math.round(score/questions.length*100);
+    saveCSV();
+    document.getElementById("result").innerHTML=`
+    <b>${schoolName}</b><br>Kelas ${className}<br><br>
+    Nama: ${studentName}<br>
+    Kategori: ${categoryName}<br><br>
+    Nilai Akhir<br><span style="font-size:42px;color:green">${nilai}</span>`;
+}
+</script>
+</body>
+</html>
